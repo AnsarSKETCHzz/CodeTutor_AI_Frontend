@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CodeTutor – AI Programming Tutor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css"/>
+
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface2: #1a1a25;
+      --border: #2a2a3a;
+      --accent: #6c63ff;
+      --accent2: #ff6584;
+      --accent3: #43e97b;
+      --text: #e8e8f0;
+      --muted: #7070a0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glow-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glow-orb-1 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(108,99,255,0.12) 0%, transparent 70%);
+      top: -200px; left: -100px;
+    }
+
+    .glow-orb-2 {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(67,233,123,0.06) 0%, transparent 70%);
+      bottom: -100px; right: -100px;
+    }
+
+    main { position: relative; z-index: 1; }
+
+    .header-logo {
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: -1px;
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 5px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover { color: var(--text); background: var(--surface2); }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(108,99,255,0.4);
+    }
+
+    .panel { display: none; animation: fadeIn 0.25s ease; }
+    .panel.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    textarea, input {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      resize: vertical;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+      width: 100%;
+    }
+
+    textarea:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
+    }
+
+    textarea::placeholder, input::placeholder { color: var(--muted); }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .btn-submit {
+      background: linear-gradient(135deg, var(--accent), #9b59b6);
+      color: white;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 13px 32px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 20px rgba(108,99,255,0.3);
+    }
+
+    .btn-submit:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 28px rgba(108,99,255,0.45);
+    }
+
+    .btn-submit:active { transform: translateY(0); }
+    .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .spinner.active { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .output-area { display: none; animation: fadeIn 0.3s ease; }
+
+    .output-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .output-header {
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+
+    .output-body { padding: 24px; }
+
+    .section-block { margin-bottom: 24px; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      padding: 5px 10px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+
+    .label-error    { background: rgba(255,101,132,0.15); color: var(--accent2); }
+    .label-explain  { background: rgba(108,99,255,0.15);  color: var(--accent); }
+    .label-code     { background: rgba(67,233,123,0.15);  color: var(--accent3); }
+    .label-steps    { background: rgba(255,193,7,0.15);   color: #ffc107; }
+    .label-tip      { background: rgba(108,99,255,0.1);   color: var(--muted); }
+    .label-example  { background: rgba(67,233,123,0.15);  color: var(--accent3); }
+    .label-mistakes { background: rgba(255,101,132,0.15); color: var(--accent2); }
+    .label-how      { background: rgba(255,193,7,0.15);   color: #ffc107; }
+
+    .section-text {
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    .code-wrapper {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .code-copy-btn {
+      position: absolute;
+      top: 10px; right: 10px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--muted);
+      font-size: 11px;
+      font-family: 'Space Grotesk', sans-serif;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .code-copy-btn:hover { background: rgba(255,255,255,0.15); color: var(--text); }
+
+    pre { margin: 0 !important; }
+    pre code { font-family: 'JetBrains Mono', monospace !important; font-size: 13px !important; }
+
+    .chat-history {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 450px;
+      overflow-y: auto;
+      padding: 4px 0;
+    }
+
+    .chat-history::-webkit-scrollbar { width: 4px; }
+    .chat-history::-webkit-scrollbar-track { background: transparent; }
+    .chat-history::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .chat-bubble {
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      max-width: 90%;
+    }
+
+    .chat-bubble.user {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      align-self: flex-end;
+      color: var(--text);
+    }
+
+    .chat-bubble.assistant {
+      background: rgba(108,99,255,0.08);
+      border: 1px solid rgba(108,99,255,0.2);
+      align-self: flex-start;
+      color: var(--text);
+    }
+
+    .chat-bubble pre {
+      margin-top: 10px !important;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .error-toast {
+      background: rgba(255,101,132,0.1);
+      border: 1px solid rgba(255,101,132,0.3);
+      color: var(--accent2);
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 20px 0;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--surface); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  </style>
+</head>
+
+<body>
+  <div class="glow-orb glow-orb-1"></div>
+  <div class="glow-orb glow-orb-2"></div>
+
+  <main class="max-w-4xl mx-auto px-4 py-10">
+
+    <!-- Header -->
+    <header class="mb-10 text-center">
+      <h1 class="header-logo text-4xl font-bold mb-3">
+        <span style="color:var(--accent)">[</span>
+        <span style="color:var(--text)"> Code</span><span style="color:var(--accent)">Tutor</span>
+        <span style="color:var(--accent)"> ]</span>
+      </h1>
+      <p style="color:var(--muted); font-size:15px;">
+        Your AI-powered programming mentor — debug, explain, and learn.
+      </p>
+    </header>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar mb-8">
+      <button class="tab-btn active" data-tab="debug" onclick="switchTab('debug')">
+        <span>🐛</span> Debug
+      </button>
+      <button class="tab-btn" data-tab="explain" onclick="switchTab('explain')">
+        <span>💡</span> Explain
+      </button>
+      <button class="tab-btn" data-tab="chat" onclick="switchTab('chat')">
+        <span>💬</span> Chat
+      </button>
+    </div>
+
+    <!-- DEBUG PANEL -->
+    <div id="panel-debug" class="panel active">
+      <div class="output-card mb-6">
+        <div class="output-header">
+          <span>🐛</span> Debug Mode — Paste your broken code + error
+        </div>
+        <div class="output-body">
+          <div class="mb-5">
+            <label class="block mb-2">Your Code</label>
+            <textarea id="debug-code" rows="8" class="rounded-xl p-4"
+              placeholder="# Paste your code here&#10;def greet(name)&#10;    print('Hello, ' + name)"></textarea>
+          </div>
+          <div class="mb-6">
+            <label class="block mb-2">Error Message</label>
+            <textarea id="debug-error" rows="3" class="rounded-xl p-4"
+              placeholder="SyntaxError: expected ':' (line 2, col 15)"></textarea>
+          </div>
+          <button class="btn-submit" onclick="submitDebug()">
+            <div class="spinner" id="debug-spinner"></div>
+            <span id="debug-btn-text">🔍 Debug My Code</span>
+          </button>
+        </div>
+      </div>
+      <div id="debug-output" class="output-area"></div>
+    </div>
+
+    <!-- EXPLAIN PANEL -->
+    <div id="panel-explain" class="panel">
+      <div class="output-card mb-6">
+        <div class="output-header">
+          <span>💡</span> Explain Mode — Paste code or describe a concept
+        </div>
+        <div class="output-body">
+          <div class="mb-6">
+            <label class="block mb-2">Code or Concept</label>
+            <textarea id="explain-content" rows="10" class="rounded-xl p-4"
+              placeholder="# Paste code to explain, or type a concept&#10;# e.g. 'What is recursion?' or paste any code&#10;&#10;result = [x**2 for x in range(10) if x % 2 == 0]"></textarea>
+          </div>
+          <button class="btn-submit" onclick="submitExplain()">
+            <div class="spinner" id="explain-spinner"></div>
+            <span id="explain-btn-text">💡 Explain This</span>
+          </button>
+        </div>
+      </div>
+      <div id="explain-output" class="output-area"></div>
+    </div>
+
+    <!-- CHAT PANEL -->
+    <div id="panel-chat" class="panel">
+      <div class="output-card mb-6">
+        <div class="output-header">
+          <span>💬</span> Chat Mode — Ask any programming question
+        </div>
+
+        <div id="chat-history" class="chat-history px-6 py-4" style="display:none;"></div>
+
+        <div class="output-body" style="padding-top:0;">
+          <div id="chat-divider" class="divider" style="display:none;"></div>
+          <div class="mb-4">
+            <label class="block mb-2">Your Question</label>
+            <textarea id="chat-question" rows="4" class="rounded-xl p-4"
+              placeholder="What's the difference between a list and a tuple?&#10;How does async/await work?&#10;Explain Big O notation."
+              onkeydown="handleChatEnter(event)"></textarea>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <button class="btn-submit" onclick="submitChat()">
+              <div class="spinner" id="chat-spinner"></div>
+              <span id="chat-btn-text">Send →</span>
+            </button>
+            <button onclick="clearChat()" id="chat-clear-btn"
+              style="color:var(--muted);font-size:13px;background:none;border:none;cursor:pointer;font-family:'Space Grotesk',sans-serif;">
+              🗑 Clear chat
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>hljs.highlightAll();</script>
+
+  <script>
+    let chatHistory = [];
+
+    // ── Tab switching ──
+    function switchTab(tab) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('panel-' + tab).classList.add('active');
+      document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+    }
+
+    // ── API call ──
+    async function callAPI(endpoint, payload) {
+      const res = await fetch(`/api/${endpoint}/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+      return data.result;
+    }
+
+    // ── Loading state ──
+    function setLoading(mode, loading) {
+      const spinner = document.getElementById(`${mode}-spinner`);
+      const btnText = document.getElementById(`${mode}-btn-text`);
+      spinner.classList.toggle('active', loading);
+      spinner.closest('button').disabled = loading;
+      if (mode === 'debug')   btnText.textContent = loading ? 'Debugging...'  : '🔍 Debug My Code';
+      if (mode === 'explain') btnText.textContent = loading ? 'Explaining...' : '💡 Explain This';
+      if (mode === 'chat')    btnText.textContent = loading ? 'Thinking...'   : 'Send →';
+    }
+
+    // ── Escape HTML ──
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ── Copy code button ──
+    function copyCode(id) {
+      const el = document.getElementById(id);
+      navigator.clipboard.writeText(el.innerText).then(() => {
+        const btn = el.closest('.code-wrapper').querySelector('.code-copy-btn');
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 2000);
+      });
+    }
+
+    // ── Show error ──
+    function showError(containerId, message) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = `
+        <div class="error-toast">
+          <span>⚠️</span>
+          <span>${escapeHtml(message)}</span>
+        </div>`;
+      container.style.display = 'block';
+    }
+
+    // ── Parse sections from AI response ──
+    function parseNamedSections(text, sectionNames) {
+      const result = {};
+      const escaped = sectionNames.map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const pattern = new RegExp(
+        `(${escaped.join('|')}):([\\s\\S]*?)(?=${escaped.join('|')}:|$)`, 'gi'
+      );
+      let match;
+      while ((match = pattern.exec(text)) !== null) {
+        result[match[1].trim().toUpperCase()] = match[2].trim();
+      }
+      return result;
+    }
+
+    // ── Build a section block ──
+    function block(title, content, labelClass, isCode) {
+      const codeMatch = content.match(/```[\w]*\n?([\s\S]*?)```/);
+      const codeContent = codeMatch ? codeMatch[1].trim() : null;
+      const textContent = content.replace(/```[\w]*\n?[\s\S]*?```/g, '').trim();
+
+      let html = `<div class="section-block">
+        <span class="section-label ${labelClass}">${title}</span>`;
+
+      if (textContent) {
+        html += `<div class="section-text">${escapeHtml(textContent)}</div>`;
+      }
+
+      if (codeContent || isCode) {
+        const id = 'code-' + Math.random().toString(36).substr(2, 8);
+        const raw = codeContent || content.trim();
+        html += `
+          <div class="code-wrapper mt-3">
+            <button class="code-copy-btn" onclick="copyCode('${id}')">Copy</button>
+            <pre><code id="${id}" class="language-python">${escapeHtml(raw)}</code></pre>
+          </div>`;
+      }
+
+      html += `</div>`;
+      return html;
+    }
+
+    // ── Render debug output ──
+    function renderDebug(text) {
+      const s = parseNamedSections(text, ['ERROR', 'EXPLANATION', 'FIXED CODE', 'STEPS', 'TIP']);
+      let html = `<div class="output-card"><div class="output-header"><span>🐛</span> Debug Results</div><div class="output-body">`;
+      if (s['ERROR'])      html += block('Error Found', s['ERROR'], 'label-error', false);
+      if (s['EXPLANATION']) html += block('Explanation', s['EXPLANATION'], 'label-explain', false);
+      if (s['FIXED CODE']) html += block('Fixed Code', s['FIXED CODE'], 'label-code', true);
+      if (s['STEPS'])      html += block('Steps Taken', s['STEPS'], 'label-steps', false);
+      if (s['TIP'])        html += block('Pro Tip', s['TIP'], 'label-tip', false);
+      if (!Object.keys(s).length) html += `<div class="section-text">${escapeHtml(text)}</div>`;
+      return html + `</div></div>`;
+    }
+
+    // ── Render explain output ──
+    function renderExplain(text) {
+      const s = parseNamedSections(text, ['EXPLANATION', 'EXAMPLE', 'HOW IT WORKS', 'COMMON MISTAKES']);
+      let html = `<div class="output-card"><div class="output-header"><span>💡</span> Explanation</div><div class="output-body">`;
+      if (s['EXPLANATION'])     html += block('Explanation', s['EXPLANATION'], 'label-explain', false);
+      if (s['EXAMPLE'])         html += block('Example', s['EXAMPLE'], 'label-example', true);
+      if (s['HOW IT WORKS'])    html += block('How It Works', s['HOW IT WORKS'], 'label-how', false);
+      if (s['COMMON MISTAKES']) html += block('Common Mistakes', s['COMMON MISTAKES'], 'label-mistakes', false);
+      if (!Object.keys(s).length) html += `<div class="section-text">${escapeHtml(text)}</div>`;
+      return html + `</div></div>`;
+    }
+
+    // ── Show rendered output ──
+    function showOutput(containerId, html) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = html;
+      container.style.display = 'block';
+      container.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+    }
+
+    // ── Debug submit ──
+    async function submitDebug() {
+      const code  = document.getElementById('debug-code').value.trim();
+      const error = document.getElementById('debug-error').value.trim();
+      if (!code)  { showError('debug-output', 'Please paste your code first.'); return; }
+      if (!error) { showError('debug-output', 'Please paste the error message.'); return; }
+
+      setLoading('debug', true);
+      document.getElementById('debug-output').style.display = 'none';
+
+      try {
+        const result = await callAPI('debug', { code, error });
+        showOutput('debug-output', renderDebug(result));
+      } catch (e) {
+        showError('debug-output', e.message);
+      } finally {
+        setLoading('debug', false);
+      }
+    }
+
+    // ── Explain submit ──
+    async function submitExplain() {
+      const content = document.getElementById('explain-content').value.trim();
+      if (!content) { showError('explain-output', 'Please enter code or a concept.'); return; }
+
+      setLoading('explain', true);
+      document.getElementById('explain-output').style.display = 'none';
+
+      try {
+        const result = await callAPI('explain', { content });
+        showOutput('explain-output', renderExplain(result));
+      } catch (e) {
+        showError('explain-output', e.message);
+      } finally {
+        setLoading('explain', false);
+      }
+    }
+
+    // ── Chat submit ──
+    async function submitChat() {
+      const question = document.getElementById('chat-question').value.trim();
+      if (!question) return;
+
+      const historyEl = document.getElementById('chat-history');
+      historyEl.style.display = 'flex';
+      document.getElementById('chat-divider').style.display = 'block';
+
+      appendBubble(question, 'user');
+      document.getElementById('chat-question').value = '';
+      setLoading('chat', true);
+
+      const thinkId = 'think-' + Date.now();
+      appendBubble('⏳ Thinking...', 'assistant', thinkId);
+
+      try {
+        const result = await callAPI('chat', { question, history: chatHistory });
+        document.getElementById(thinkId)?.remove();
+
+        chatHistory.push({ role: 'user', content: question });
+        chatHistory.push({ role: 'assistant', content: result });
+        if (chatHistory.length > 10) chatHistory = chatHistory.slice(-10);
+
+        appendBubble(result, 'assistant');
+        historyEl.scrollTop = historyEl.scrollHeight;
+      } catch (e) {
+        document.getElementById(thinkId)?.remove();
+        appendBubble('⚠️ ' + e.message, 'assistant');
+      } finally {
+        setLoading('chat', false);
+      }
+    }
+
+    // ── Append chat bubble ──
+    function appendBubble(text, role, id = null) {
+      const historyEl = document.getElementById('chat-history');
+      const div = document.createElement('div');
+      div.className = `chat-bubble ${role}`;
+      if (id) div.id = id;
+      div.innerHTML = renderChatMessage(text);
+      historyEl.appendChild(div);
+      historyEl.scrollTop = historyEl.scrollHeight;
+      div.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+    }
+
+    // ── Render chat message with code blocks ──
+    function renderChatMessage(text) {
+      let html = text.replace(/```(\w+)?\n?([\s\S]*?)```/g, (_, lang, code) => {
+        const id = 'code-' + Math.random().toString(36).substr(2, 8);
+        return `
+          <div class="code-wrapper mt-2">
+            <button class="code-copy-btn" onclick="copyCode('${id}')">Copy</button>
+            <pre><code id="${id}" class="language-${lang || 'plaintext'}">${escapeHtml(code.trim())}</code></pre>
+          </div>`;
+      });
+      html = html.replace(/`([^`]+)`/g,
+        '<code style="background:rgba(108,99,255,0.15);padding:2px 6px;border-radius:4px;font-family:JetBrains Mono,monospace;font-size:12px;">$1</code>'
+      );
+      html = html.replace(/\n/g, '<br>');
+      return html;
+    }
+
+    // ── Enter to send in chat ──
+    function handleChatEnter(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        submitChat();
+      }
+    }
+
+    // ── Clear chat ──
+    function clearChat() {
+      chatHistory = [];
+      document.getElementById('chat-history').innerHTML = '';
+      document.getElementById('chat-history').style.display = 'none';
+      document.getElementById('chat-divider').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
